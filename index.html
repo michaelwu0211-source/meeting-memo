@@ -1,0 +1,2515 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="會議速記" />
+  <meta name="theme-color" content="#f8fafc" />
+  <title>會議速記</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --success: #059669;
+      --success-soft: #ecfdf5;
+      --warn: #b45309;
+      --warn-soft: #fffbeb;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+      --radius: 16px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f172a;
+        --card: #1e293b;
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+        --border: #334155;
+        --accent: #60a5fa;
+        --accent-soft: rgba(59, 130, 246, 0.16);
+        --danger: #f87171;
+        --danger-soft: rgba(239, 68, 68, 0.16);
+        --success: #34d399;
+        --success-soft: rgba(16, 185, 129, 0.16);
+        --warn: #fbbf24;
+        --warn-soft: rgba(245, 158, 11, 0.16);
+        --shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      line-height: 1.5;
+    }
+
+    .app {
+      max-width: 520px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom);
+    }
+
+    /* Header */
+    header {
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .icon-btn:active {
+      background: var(--border);
+    }
+
+    .icon-btn svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    /* Views */
+    .view {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+    }
+
+    .view.active {
+      display: flex;
+    }
+
+    /* Banners */
+    .banner {
+      width: 100%;
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 13px;
+      margin-bottom: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .banner-info {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .banner-warn {
+      background: var(--warn-soft);
+      color: var(--warn);
+      border-color: rgba(217, 119, 6, 0.3);
+    }
+
+    .banner-warn-title {
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .banner-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Record View */
+    .record-stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px 0 40px;
+      gap: 20px;
+    }
+
+    .timer {
+      font-size: 40px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.04em;
+      min-height: 48px;
+      color: var(--text);
+    }
+
+    .timer.recording {
+      color: var(--danger);
+    }
+
+    .record-btn-wrap {
+      position: relative;
+      width: 184px;
+      height: 184px;
+      display: grid;
+      place-items: center;
+    }
+
+    .pulse-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: var(--danger);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .record-btn-wrap.recording .pulse-ring {
+      animation: pulse 1.6s ease-out infinite;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(0.92); opacity: 0.32; }
+      100% { transform: scale(1.24); opacity: 0; }
+    }
+
+    #recordBtn {
+      position: relative;
+      width: 158px;
+      height: 158px;
+      border-radius: 50%;
+      border: none;
+      background: var(--accent);
+      color: #ffffff;
+      box-shadow: 0 12px 30px rgba(37, 99, 235, 0.32);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: transform 0.14s ease, background 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    #recordBtn:active {
+      transform: scale(0.95);
+    }
+
+    #recordBtn.recording {
+      background: var(--danger);
+      box-shadow: 0 12px 30px rgba(220, 38, 38, 0.36);
+    }
+
+    #recordBtn svg {
+      width: 50px;
+      height: 50px;
+    }
+
+    #recordBtn span {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+
+    .status-text {
+      font-size: 14px;
+      color: var(--muted);
+      text-align: center;
+      max-width: 310px;
+      min-height: 22px;
+    }
+
+    .import-link {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 13px;
+      text-decoration: underline;
+      cursor: pointer;
+      padding: 8px 12px;
+      margin-top: 4px;
+    }
+
+    /* Loading & Error View */
+    .loading-stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 24px 0 40px;
+      text-align: center;
+    }
+
+    .spinner {
+      width: 48px;
+      height: 48px;
+      border: 4px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .progress-wrap {
+      width: 100%;
+      max-width: 280px;
+      height: 8px;
+      background: var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.2s ease;
+    }
+
+    .error-box {
+      width: 100%;
+      background: var(--danger-soft);
+      color: var(--danger);
+      border: 1px solid rgba(220, 38, 38, 0.25);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      font-size: 14px;
+      text-align: left;
+      word-break: break-word;
+    }
+
+    /* Result View */
+    .result-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin: 4px 0 12px;
+    }
+
+    .toolbar-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .pill-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .pill-btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .pill-btn.success {
+      background: var(--success-soft);
+      border-color: rgba(5, 150, 105, 0.3);
+      color: var(--success);
+    }
+
+    .pill-btn.danger {
+      background: var(--danger);
+      border-color: var(--danger);
+      color: #ffffff;
+    }
+
+    .pill-btn:active {
+      opacity: 0.85;
+    }
+
+    .audio-bar {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .audio-bar audio {
+      flex: 1;
+      height: 36px;
+      min-width: 0;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--border);
+      padding: 4px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 600;
+      padding: 8px;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--card);
+      color: var(--text);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .meeting-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin: 0 0 6px;
+    }
+
+    .meeting-meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .summary-text {
+      font-size: 14px;
+      margin: 0;
+      color: var(--text);
+    }
+
+    .outline-group {
+      margin-top: 12px;
+    }
+
+    .outline-group:first-child {
+      margin-top: 0;
+    }
+
+    .outline-heading {
+      font-size: 14px;
+      font-weight: 700;
+      margin: 0 0 4px;
+      color: var(--accent);
+    }
+
+    .outline-list {
+      margin: 0;
+      padding-left: 20px;
+      font-size: 14px;
+    }
+
+    .outline-list li {
+      margin-bottom: 4px;
+    }
+
+    /* Action Items */
+    .todo-item {
+      border-top: 1px solid var(--border);
+      padding: 12px 0;
+    }
+
+    .todo-item:first-child {
+      border-top: none;
+      padding-top: 4px;
+    }
+
+    .todo-item:last-child {
+      padding-bottom: 2px;
+    }
+
+    .todo-task {
+      font-size: 15px;
+      font-weight: 600;
+      margin: 0 0 6px;
+    }
+
+    .todo-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .badge {
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .badge.deadline {
+      background: var(--danger-soft);
+      border-color: rgba(220, 38, 38, 0.25);
+      color: var(--danger);
+      font-weight: 600;
+    }
+
+    .todo-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .transcript-body {
+      font-size: 14px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      line-height: 1.75;
+      margin: 0;
+    }
+
+    .empty-note {
+      font-size: 14px;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .result-footer-pad {
+      height: 28px;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      z-index: 50;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal-backdrop.center {
+      align-items: center;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .sheet {
+      width: 100%;
+      max-width: 520px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: var(--card);
+      border-radius: 20px 20px 0 0;
+      padding: 20px 18px calc(24px + env(safe-area-inset-bottom));
+      box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.22);
+    }
+
+    .dialog {
+      width: 100%;
+      max-width: 340px;
+      background: var(--card);
+      border-radius: 20px;
+      padding: 22px 20px 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.28);
+      text-align: center;
+    }
+
+    .dialog-title {
+      font-size: 17px;
+      font-weight: 700;
+      margin: 0 0 8px;
+    }
+
+    .dialog-desc {
+      font-size: 14px;
+      color: var(--muted);
+      margin: 0 0 18px;
+    }
+
+    .dialog-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .sheet-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .sheet-title {
+      font-size: 17px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    /* 16px font prevents iOS Safari auto-zoom on focus */
+    .field input,
+    .field select,
+    .field textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 16px;
+      font-family: inherit;
+    }
+
+    .field textarea {
+      min-height: 84px;
+      resize: vertical;
+      line-height: 1.5;
+    }
+
+    .hint {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 6px;
+      line-height: 1.5;
+    }
+
+    .btn-block {
+      width: 100%;
+      padding: 13px;
+      border-radius: 12px;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-block.danger {
+      background: var(--danger);
+    }
+
+    .btn-block.secondary {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-text-muted {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 13px;
+      padding: 6px;
+      cursor: pointer;
+    }
+
+    .btn-danger-outline {
+      width: 100%;
+      margin-top: 10px;
+      padding: 11px;
+      border-radius: 12px;
+      border: 1px solid rgba(220, 38, 38, 0.35);
+      background: transparent;
+      color: var(--danger);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .history-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 0;
+      border-top: 1px solid var(--border);
+    }
+
+    .history-item:first-child {
+      border-top: none;
+    }
+
+    .history-info {
+      flex: 1;
+      min-width: 0;
+      cursor: pointer;
+    }
+
+    .history-title {
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .history-meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(24px + env(safe-area-inset-bottom));
+      transform: translateX(-50%) translateY(20px);
+      background: #0f172a;
+      color: #ffffff;
+      font-size: 13px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 100;
+      white-space: nowrap;
+      max-width: 90vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">會議速記</div>
+      <div class="header-actions">
+        <button class="icon-btn" id="historyBtn" title="歷史紀錄" aria-label="歷史紀錄">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"></circle>
+            <polyline points="12 7 12 12 15 15"></polyline>
+          </svg>
+        </button>
+        <button class="icon-btn" id="settingsBtn" title="設定" aria-label="設定">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- View 1: Record -->
+    <main id="recordView" class="view active">
+      <button id="setupBanner" class="banner banner-info hidden" type="button">尚未設定 Gemini API 金鑰，點此設定</button>
+
+      <div id="recoveryBanner" class="banner banner-warn hidden">
+        <div class="banner-warn-title" id="recoveryTitle">發現上次未完成分析的錄音暫存</div>
+        <div class="banner-actions">
+          <button id="recoverAnalyzeBtn" class="pill-btn primary" type="button">繼續分析</button>
+          <a id="recoverDownloadBtn" class="pill-btn" download="meeting_backup.m4a">下載備份</a>
+          <button id="recoverDiscardBtn" class="pill-btn" type="button">清除暫存</button>
+        </div>
+      </div>
+
+      <div class="record-stage">
+        <div id="timer" class="timer">00:00</div>
+
+        <div id="recordWrap" class="record-btn-wrap">
+          <div class="pulse-ring"></div>
+          <button id="recordBtn" aria-label="開始錄音" type="button">
+            <svg id="recordIcon" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a1 1 0 1 0-2 0 3 3 0 0 1-6 0 1 1 0 1 0-2 0 5 5 0 0 0 4 4.9V19H9a1 1 0 1 0 0 2h6a1 1 0 1 0 0-2h-2v-3.1A5 5 0 0 0 17 11z"/>
+            </svg>
+            <span id="recordLabel">開始錄音</span>
+          </button>
+        </div>
+
+        <div id="statusText" class="status-text">輕點按鈕開始，結束後再按同一顆停止</div>
+
+        <button id="importBtn" class="import-link" type="button">或匯入現有音檔（如語音備忘錄）</button>
+        <input id="fileInput" type="file" accept="audio/*,.m4a,.mp3,.wav,.webm,.ogg,.aac" class="hidden" />
+      </div>
+    </main>
+
+    <!-- View 2: Loading / Error -->
+    <section id="loadingView" class="view">
+      <div class="loading-stage">
+        <div id="loadingSpinner" class="spinner"></div>
+        <div id="loadingTitle" style="font-size:17px;font-weight:700;">正在準備音檔…</div>
+        <div id="loadingSub" class="status-text">請保持螢幕開啟，錄音已自動暫存於本機</div>
+
+        <div id="progressWrap" class="progress-wrap hidden">
+          <div id="progressBar" class="progress-bar"></div>
+        </div>
+
+        <div id="errorBox" class="error-box hidden"></div>
+
+        <div id="loadingAudioActions" class="hidden" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px;">
+          <button id="retryBtn" class="pill-btn primary" type="button">重新分析</button>
+          <a id="backupDownloadBtn" class="pill-btn" download="meeting.m4a">下載錄音備份</a>
+          <button id="backFromErrorBtn" class="pill-btn" type="button">返回首頁</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- View 3: Result -->
+    <section id="resultView" class="view">
+      <div class="result-toolbar">
+        <button id="newRecordBtn" class="pill-btn" type="button">← 新錄音</button>
+        <div class="toolbar-group">
+          <button id="copySummaryBtn" class="pill-btn primary" type="button">複製摘要與待辦</button>
+          <button id="copyAllBtn" class="pill-btn" type="button">複製全文</button>
+          <button id="exportTxtBtn" class="pill-btn" type="button">匯出 .txt</button>
+        </div>
+      </div>
+
+      <div id="resultAudioBar" class="audio-bar hidden">
+        <audio id="resultAudio" controls preload="metadata"></audio>
+        <a id="resultDownloadLink" class="icon-btn" title="下載音檔" download="meeting.m4a" aria-label="下載音檔">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+        </a>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="summary" type="button">大綱與待辦</button>
+        <button class="tab-btn" data-tab="transcript" type="button">逐字稿</button>
+      </div>
+
+      <div id="tabSummary">
+        <div class="card">
+          <h2 id="resTitle" class="meeting-title"></h2>
+          <div id="resMeta" class="meeting-meta"></div>
+          <p id="resSummary" class="summary-text"></p>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">會議大綱</h3>
+          </div>
+          <div id="resOutline"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title" id="resTodoTitle">待辦事項</h3>
+            <button id="exportAllIcsBtn" class="pill-btn success hidden" type="button">全部加入 iPhone 行事曆</button>
+          </div>
+          <div id="resTodos"></div>
+        </div>
+      </div>
+
+      <div id="tabTranscript" class="hidden">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">完整逐字稿</h3>
+            <button id="copyTranscriptBtn" class="pill-btn" type="button">複製逐字稿</button>
+          </div>
+          <p id="resTranscript" class="transcript-body"></p>
+        </div>
+      </div>
+
+      <div class="result-footer-pad"></div>
+    </section>
+  </div>
+
+  <!-- Modal 1: Stop Confirmation -->
+  <div id="stopConfirmModal" class="modal-backdrop center">
+    <div class="dialog">
+      <h3 class="dialog-title">結束錄音並開始分析？</h3>
+      <p class="dialog-desc">目前持續錄音中（<strong id="stopConfirmDuration">00:00</strong>），確認後將停止並轉成逐字稿與待辦。</p>
+      <div class="dialog-actions">
+        <button id="confirmStopBtn" class="btn-block danger" type="button">結束並開始分析</button>
+        <button id="continueRecordBtn" class="btn-block secondary" type="button">繼續錄音（剛才誤觸）</button>
+        <button id="discardRecordBtn" class="btn-text-muted" type="button">放棄這次錄音不分析</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Edit Action Item -->
+  <div id="editTodoModal" class="modal-backdrop">
+    <div class="sheet">
+      <div class="sheet-header">
+        <h3 class="sheet-title">微調待辦事項</h3>
+        <button class="icon-btn" id="closeEditTodoBtn" aria-label="關閉" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="field">
+        <label for="editTaskInput">待辦內容</label>
+        <input id="editTaskInput" type="text" placeholder="輸入待辦事項標題" />
+      </div>
+
+      <div class="field">
+        <label for="editOwnerInput">負責人（選填）</label>
+        <input id="editOwnerInput" type="text" placeholder="例如：王小明" />
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="editDateInput">期限日期</label>
+          <input id="editDateInput" type="date" />
+        </div>
+        <div class="field">
+          <label for="editTimeInput">時間（留空為全天）</label>
+          <input id="editTimeInput" type="time" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="editDurationInput">預估時長（分鐘，僅有指定時間時生效）</label>
+        <input id="editDurationInput" type="number" min="15" max="480" step="15" value="60" />
+      </div>
+
+      <button id="saveEditTodoBtn" class="btn-block" type="button">儲存並更新行事曆按鈕</button>
+      <button id="clearDateBtn" class="btn-danger-outline" type="button">清除日期期限</button>
+    </div>
+  </div>
+
+  <!-- Modal 3: Settings -->
+  <div id="settingsModal" class="modal-backdrop">
+    <div class="sheet">
+      <div class="sheet-header">
+        <h3 class="sheet-title">設定</h3>
+        <button class="icon-btn" id="closeSettingsBtn" aria-label="關閉" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="field">
+        <label for="apiKeyInput">Google Gemini API 金鑰</label>
+        <div class="input-row">
+          <input id="apiKeyInput" type="password" placeholder="貼上 AIza... 開頭的金鑰" autocomplete="off" />
+          <button id="toggleKeyBtn" class="pill-btn" type="button">顯示</button>
+        </div>
+        <div class="hint">金鑰只保存在你這支手機的瀏覽器中，不會寫入 GitHub。</div>
+      </div>
+
+      <div class="field">
+        <label for="modelSelect">分析模型</label>
+        <div class="input-row">
+          <select id="modelSelect">
+            <option value="">（點右側「讀取」載入可用模型）</option>
+          </select>
+          <button id="fetchModelsBtn" class="pill-btn" type="button">讀取</button>
+        </div>
+        <div class="hint" id="modelHint">建議選用 Flash 系列，速度快、額度高且適合長音檔。</div>
+      </div>
+
+      <div class="field">
+        <label for="glossaryInput">常用詞彙表（選填，提升辨識準確度）</label>
+        <textarea id="glossaryInput" placeholder="填寫容易聽錯的人名、公司名、部門縮寫、產品代號，用逗號或換行分隔&#10;例如：ISO 22716、GMP、王副理、A線充填機"></textarea>
+        <div class="hint">每次分析會自動提供給 AI 參考，大幅減少專有名詞與負責人錯字。</div>
+      </div>
+
+      <div class="field">
+        <label for="bitrateSelect">錄音品質</label>
+        <select id="bitrateSelect">
+          <option value="32000">省流量清晰 32 kbps（建議，適合長會議）</option>
+          <option value="64000">高音質 64 kbps（適合短會議）</option>
+        </select>
+      </div>
+
+      <button id="saveSettingsBtn" class="btn-block" type="button">儲存設定</button>
+      <button id="clearDataBtn" class="btn-danger-outline" type="button">清除此裝置的金鑰、暫存與紀錄</button>
+    </div>
+  </div>
+
+  <!-- Modal 4: History -->
+  <div id="historyModal" class="modal-backdrop">
+    <div class="sheet">
+      <div class="sheet-header">
+        <h3 class="sheet-title">歷史紀錄（本機最近 25 筆）</h3>
+        <button class="icon-btn" id="closeHistoryBtn" aria-label="關閉" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div id="historyList"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const STORAGE_KEY_SETTINGS = 'meeting_memo_settings_v2';
+      const STORAGE_KEY_HISTORY = 'meeting_memo_history_v2';
+      const MAX_HISTORY = 25;
+      const MAX_INLINE_FALLBACK_BYTES = 35 * 1024 * 1024;
+      const UPLOAD_CHUNK_BYTES = 8 * 1024 * 1024;
+
+      const $ = (id) => document.getElementById(id);
+
+      const state = {
+        mediaRecorder: null,
+        stream: null,
+        chunks: [],
+        mimeType: 'audio/mp4',
+        isRecording: false,
+        isStarting: false,
+        discardNextStop: false,
+        timerId: null,
+        startedAt: 0,
+        wakeLock: null,
+        currentBlob: null,
+        currentMime: 'audio/mp4',
+        currentFileExt: 'm4a',
+        currentAudioUrl: null,
+        recoveryUrl: null,
+        pendingRecord: null,
+        resultHasLiveAudio: false,
+        currentResult: null,
+        currentHistoryId: null,
+        editingTodoIndex: -1
+      };
+
+      /* ---------- IndexedDB (Anti-Data-Loss Pending Audio) ---------- */
+      function openDb() {
+        return new Promise((resolve, reject) => {
+          if (!('indexedDB' in window)) {
+            reject(new Error('IndexedDB unavailable'));
+            return;
+          }
+          const req = indexedDB.open('MeetingMemoAudioDB', 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains('pending')) {
+              db.createObjectStore('pending', { keyPath: 'id' });
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function savePendingAudio(blob, mimeType, fileExt) {
+        try {
+          const db = await openDb();
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction('pending', 'readwrite');
+            tx.objectStore('pending').put({
+              id: 'latest',
+              blob,
+              mimeType,
+              fileExt,
+              createdAt: Date.now()
+            });
+            tx.oncomplete = resolve;
+            tx.onerror = () => reject(tx.error);
+          });
+          db.close();
+        } catch {
+          // Non-fatal on restricted private browsing modes
+        }
+      }
+
+      async function getPendingAudio() {
+        try {
+          const db = await openDb();
+          const record = await new Promise((resolve, reject) => {
+            const tx = db.transaction('pending', 'readonly');
+            const req = tx.objectStore('pending').get('latest');
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => reject(req.error);
+          });
+          db.close();
+          return record;
+        } catch {
+          return null;
+        }
+      }
+
+      async function clearPendingAudio() {
+        try {
+          const db = await openDb();
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction('pending', 'readwrite');
+            tx.objectStore('pending').delete('latest');
+            tx.oncomplete = resolve;
+            tx.onerror = () => reject(tx.error);
+          });
+          db.close();
+        } catch {
+          // Ignore
+        }
+        state.pendingRecord = null;
+        if (state.recoveryUrl) {
+          URL.revokeObjectURL(state.recoveryUrl);
+          state.recoveryUrl = null;
+        }
+        $('recoveryBanner').classList.add('hidden');
+      }
+
+      async function checkPendingRecovery() {
+        const rec = await getPendingAudio();
+        if (!rec || !rec.blob) {
+          $('recoveryBanner').classList.add('hidden');
+          return;
+        }
+        state.pendingRecord = rec;
+        if (state.recoveryUrl) URL.revokeObjectURL(state.recoveryUrl);
+        state.recoveryUrl = URL.createObjectURL(rec.blob);
+        const d = new Date(rec.createdAt || Date.now());
+        const timeStr = d.toLocaleString('zh-TW', {
+          month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
+        });
+        const mb = (rec.blob.size / 1024 / 1024).toFixed(2);
+        $('recoveryTitle').textContent = `發現未完成分析的錄音暫存（${timeStr}，${mb} MB）`;
+        $('recoverDownloadBtn').href = state.recoveryUrl;
+        $('recoverDownloadBtn').download = `未完成錄音_${timestampSlug(d)}.${rec.fileExt || 'm4a'}`;
+        $('recoveryBanner').classList.remove('hidden');
+      }
+
+      /* ---------- LocalStorage Helpers ---------- */
+      function loadSettings() {
+        try {
+          return JSON.parse(localStorage.getItem(STORAGE_KEY_SETTINGS) || '{}');
+        } catch {
+          return {};
+        }
+      }
+
+      function saveSettings(obj) {
+        try {
+          localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(obj));
+        } catch {
+          showToast('瀏覽器儲存空間不足');
+        }
+      }
+
+      function loadHistory() {
+        try {
+          const arr = JSON.parse(localStorage.getItem(STORAGE_KEY_HISTORY) || '[]');
+          return Array.isArray(arr) ? arr : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function saveHistory(list) {
+        try {
+          localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(list.slice(0, MAX_HISTORY)));
+        } catch {
+          showToast('歷史紀錄儲存失敗，可能超出容量');
+        }
+      }
+
+      /* ---------- UI Utilities ---------- */
+      function showView(name) {
+        $('recordView').classList.toggle('active', name === 'record');
+        $('loadingView').classList.toggle('active', name === 'loading');
+        $('resultView').classList.toggle('active', name === 'result');
+        window.scrollTo(0, 0);
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = $('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function formatDuration(ms) {
+        const total = Math.max(0, Math.floor(ms / 1000));
+        const h = Math.floor(total / 3600);
+        const m = Math.floor((total % 3600) / 60);
+        const s = total % 60;
+        const pad = (n) => String(n).padStart(2, '0');
+        return h > 0 ? `${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+      }
+
+      function timestampSlug(dateObj = new Date()) {
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${dateObj.getFullYear()}${pad(dateObj.getMonth() + 1)}${pad(dateObj.getDate())}_${pad(dateObj.getHours())}${pad(dateObj.getMinutes())}`;
+      }
+
+      function extFromMime(mime) {
+        const m = (mime || '').toLowerCase();
+        if (m.includes('mp4') || m.includes('m4a') || m.includes('aac')) return 'm4a';
+        if (m.includes('ogg')) return 'ogg';
+        if (m.includes('mpeg') || m.includes('mp3')) return 'mp3';
+        if (m.includes('wav')) return 'wav';
+        return 'webm';
+      }
+
+      function normalizeMime(blob, fileName = '') {
+        let mime = (blob?.type || '').split(';')[0].trim().toLowerCase();
+        if (mime === 'audio/x-m4a' || mime === 'audio/m4a' || mime === 'video/mp4') mime = 'audio/mp4';
+        if (mime === 'audio/mp3') mime = 'audio/mpeg';
+        if (mime === 'audio/x-wav') mime = 'audio/wav';
+        if (!mime || mime === 'application/octet-stream') {
+          const ext = fileName.split('.').pop()?.toLowerCase();
+          if (ext === 'm4a' || ext === 'mp4') mime = 'audio/mp4';
+          else if (ext === 'aac') mime = 'audio/aac';
+          else if (ext === 'mp3') mime = 'audio/mpeg';
+          else if (ext === 'wav') mime = 'audio/wav';
+          else if (ext === 'ogg') mime = 'audio/ogg';
+          else mime = /iphone|ipad|ipod|safari/i.test(navigator.userAgent) && !/chrome|crios/i.test(navigator.userAgent)
+            ? 'audio/mp4'
+            : 'audio/webm';
+        }
+        return mime;
+      }
+
+      function updateSetupBanner() {
+        const s = loadSettings();
+        $('setupBanner').classList.toggle('hidden', Boolean(s.apiKey));
+      }
+
+      function setAudioUrl(blob, mimeType, fileExt) {
+        if (state.currentAudioUrl) {
+          URL.revokeObjectURL(state.currentAudioUrl);
+        }
+        state.currentBlob = blob;
+        state.currentMime = mimeType;
+        state.currentFileExt = fileExt;
+        state.currentAudioUrl = URL.createObjectURL(blob);
+        const filename = `會議錄音_${timestampSlug()}.${fileExt}`;
+
+        $('backupDownloadBtn').href = state.currentAudioUrl;
+        $('backupDownloadBtn').download = filename;
+        $('resultDownloadLink').href = state.currentAudioUrl;
+        $('resultDownloadLink').download = filename;
+        $('resultAudio').src = state.currentAudioUrl;
+      }
+
+      function setProgress(pct) {
+        if (pct === null) {
+          $('progressWrap').classList.add('hidden');
+          $('progressBar').style.width = '0%';
+        } else {
+          $('progressWrap').classList.remove('hidden');
+          $('progressBar').style.width = `${Math.max(0, Math.min(100, pct))}%`;
+        }
+      }
+
+      /* ---------- Screen Wake Lock ---------- */
+      async function acquireWakeLock() {
+        if (!('wakeLock' in navigator)) return;
+        try {
+          state.wakeLock = await navigator.wakeLock.request('screen');
+          state.wakeLock.addEventListener('release', () => {
+            state.wakeLock = null;
+          });
+        } catch {
+          // Non-fatal
+        }
+      }
+
+      function releaseWakeLock() {
+        if (state.wakeLock) {
+          state.wakeLock.release().catch(() => {});
+          state.wakeLock = null;
+        }
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && state.isRecording) {
+          acquireWakeLock();
+        }
+      });
+
+      /* ---------- Recording ---------- */
+      const ICON_MIC = '<path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a1 1 0 1 0-2 0 3 3 0 0 1-6 0 1 1 0 1 0-2 0 5 5 0 0 0 4 4.9V19H9a1 1 0 1 0 0 2h6a1 1 0 1 0 0-2h-2v-3.1A5 5 0 0 0 17 11z"/>';
+      const ICON_STOP = '<rect x="6" y="6" width="12" height="12" rx="2.5"/>';
+
+      function setRecordingUI(active) {
+        $('recordWrap').classList.toggle('recording', active);
+        $('recordBtn').classList.toggle('recording', active);
+        $('timer').classList.toggle('recording', active);
+        $('recordIcon').innerHTML = active ? ICON_STOP : ICON_MIC;
+        $('recordLabel').textContent = active ? '停止錄音' : '開始錄音';
+        $('recordBtn').setAttribute('aria-label', active ? '停止錄音' : '開始錄音');
+        $('statusText').textContent = active
+          ? '錄音中，請保持螢幕開啟以免系統中斷麥克風'
+          : '輕點按鈕開始，結束後再按同一顆停止';
+        $('importBtn').classList.toggle('hidden', active);
+      }
+
+      function pickSupportedMimeType() {
+        const candidates = [
+          'audio/mp4',
+          'audio/webm;codecs=opus',
+          'audio/webm',
+          'audio/ogg;codecs=opus'
+        ];
+        if (typeof MediaRecorder === 'undefined' || !MediaRecorder.isTypeSupported) {
+          return '';
+        }
+        return candidates.find((t) => MediaRecorder.isTypeSupported(t)) || '';
+      }
+
+      function stopStreamTracks() {
+        if (state.stream) {
+          state.stream.getTracks().forEach((t) => t.stop());
+          state.stream = null;
+        }
+      }
+
+      async function startRecording() {
+        const settings = loadSettings();
+        if (!settings.apiKey) {
+          openSettings();
+          showToast('請先填入 Gemini API 金鑰');
+          return;
+        }
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showToast('請透過 HTTPS 網址（GitHub Pages）開啟以使用麥克風');
+          return;
+        }
+        if (state.isStarting || state.isRecording) return;
+        state.isStarting = true;
+
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({
+            audio: {
+              echoCancellation: true,
+              noiseSuppression: true,
+              autoGainControl: true
+            }
+          });
+          state.stream = stream;
+          state.chunks = [];
+          state.discardNextStop = false;
+
+          const chosenMime = pickSupportedMimeType();
+          const bitrate = Number(settings.bitrate) || 32000;
+          let recorder;
+          try {
+            const opts = { audioBitsPerSecond: bitrate };
+            if (chosenMime) opts.mimeType = chosenMime;
+            recorder = new MediaRecorder(stream, opts);
+          } catch {
+            recorder = chosenMime ? new MediaRecorder(stream, { mimeType: chosenMime }) : new MediaRecorder(stream);
+          }
+
+          state.mimeType = recorder.mimeType || chosenMime || '';
+          state.mediaRecorder = recorder;
+
+          recorder.ondataavailable = (ev) => {
+            if (ev.data && ev.data.size > 0) {
+              state.chunks.push(ev.data);
+            }
+          };
+
+          recorder.onstop = async () => {
+            stopStreamTracks();
+            releaseWakeLock();
+            clearInterval(state.timerId);
+            state.isRecording = false;
+            setRecordingUI(false);
+            $('stopConfirmModal').classList.remove('open');
+
+            if (state.discardNextStop) {
+              state.chunks = [];
+              state.discardNextStop = false;
+              $('timer').textContent = '00:00';
+              showToast('已放棄這次錄音');
+              return;
+            }
+
+            const rawType = state.mimeType || state.chunks[0]?.type || '';
+            const tempBlob = new Blob(state.chunks, { type: rawType });
+            const finalMime = normalizeMime(tempBlob);
+            const blob = new Blob(state.chunks, { type: finalMime });
+            state.chunks = [];
+
+            if (blob.size < 1024) {
+              showToast('錄音時間過短，未收到有效音訊');
+              $('timer').textContent = '00:00';
+              return;
+            }
+
+            const ext = extFromMime(finalMime);
+            await savePendingAudio(blob, finalMime, ext);
+            setAudioUrl(blob, finalMime, ext);
+            analyzeAudio(blob, finalMime);
+          };
+
+          // Calling start() without timeslice produces clean single-container MP4 on iOS Safari
+          recorder.start();
+          state.isRecording = true;
+          state.startedAt = Date.now();
+          $('timer').textContent = '00:00';
+          setRecordingUI(true);
+          acquireWakeLock();
+
+          state.timerId = setInterval(() => {
+            const elapsed = formatDuration(Date.now() - state.startedAt);
+            $('timer').textContent = elapsed;
+            $('stopConfirmDuration').textContent = elapsed;
+          }, 250);
+        } catch (err) {
+          stopStreamTracks();
+          let msg = '無法啟動麥克風，請確認瀏覽器已允許麥克風權限。';
+          if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError')) {
+            msg = '麥克風權限被拒絕，請至 iPhone 設定或 Safari 網站設定開啟允許。';
+          }
+          showToast(msg);
+          $('statusText').textContent = msg;
+        } finally {
+          state.isStarting = false;
+        }
+      }
+
+      function executeStop(discard) {
+        if (!state.mediaRecorder || state.mediaRecorder.state === 'inactive') {
+          $('stopConfirmModal').classList.remove('open');
+          return;
+        }
+        state.discardNextStop = Boolean(discard);
+        $('stopConfirmModal').classList.remove('open');
+        $('statusText').textContent = discard ? '正在清除錄音…' : '正在整理錄音檔…';
+        try {
+          state.mediaRecorder.stop();
+        } catch {
+          stopStreamTracks();
+          releaseWakeLock();
+          clearInterval(state.timerId);
+          state.isRecording = false;
+          setRecordingUI(false);
+        }
+      }
+
+      /* ---------- Gemini API: Models & Smart File Upload ---------- */
+      async function fetchAvailableModels(apiKey) {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.error?.message || `讀取模型失敗（HTTP ${res.status}）`);
+        }
+        const excludeWords = ['embedding', 'imagen', 'veo', 'tts', 'aqa', 'live', 'robotics', 'computer-use', 'audio'];
+        const list = (data.models || [])
+          .filter((m) => {
+            const name = (m.name || '').toLowerCase();
+            const methods = Array.isArray(m.supportedGenerationMethods) ? m.supportedGenerationMethods : [];
+            if (!methods.includes('generateContent')) return false;
+            if (!name.includes('gemini')) return false;
+            return !excludeWords.some((w) => name.includes(w));
+          })
+          .map((m) => ({
+            name: m.name,
+            label: m.displayName || m.name.replace(/^models\//, '')
+          }));
+
+        list.sort((a, b) => {
+          const score = (item) => {
+            const n = item.name.toLowerCase();
+            let s = 0;
+            if (n.includes('flash')) s += 20;
+            if (n.includes('lite')) s -= 5;
+            if (n.includes('preview') || n.includes('exp')) s -= 2;
+            return s;
+          };
+          const diff = score(b) - score(a);
+          return diff !== 0 ? diff : b.name.localeCompare(a.name);
+        });
+
+        return list;
+      }
+
+      function populateModelSelect(models, selected) {
+        const sel = $('modelSelect');
+        sel.innerHTML = '';
+        if (!models.length) {
+          sel.innerHTML = '<option value="">找不到可用模型</option>';
+          return;
+        }
+        models.forEach((m) => {
+          const opt = document.createElement('option');
+          opt.value = m.name;
+          opt.textContent = m.label;
+          if (selected && selected === m.name) opt.selected = true;
+          sel.appendChild(opt);
+        });
+        if (!sel.value && models[0]) {
+          sel.value = models[0].name;
+        }
+      }
+
+      function blobToBase64(blob) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            const res = String(reader.result || '');
+            const idx = res.indexOf(',');
+            resolve(idx >= 0 ? res.slice(idx + 1) : res);
+          };
+          reader.onerror = () => reject(new Error('讀取音檔失敗'));
+          reader.readAsDataURL(blob);
+        });
+      }
+
+      async function uploadToGeminiFileApi(blob, mimeType, apiKey, onProgress) {
+        // Tier 1: Resumable upload (best for long meetings with chunked progress)
+        try {
+          const startRes = await fetch(
+            `https://generativelanguage.googleapis.com/upload/v1beta/files?key=${encodeURIComponent(apiKey)}`,
+            {
+              method: 'POST',
+              headers: {
+                'X-Goog-Upload-Protocol': 'resumable',
+                'X-Goog-Upload-Command': 'start',
+                'X-Goog-Upload-Header-Content-Length': String(blob.size),
+                'X-Goog-Upload-Header-Content-Type': mimeType,
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({ file: { display_name: `meeting_${timestampSlug()}` } })
+            }
+          );
+
+          const uploadUrl = startRes.headers.get('x-goog-upload-url');
+          if (startRes.ok && uploadUrl) {
+            let offset = 0;
+            let finalData = null;
+
+            while (offset < blob.size) {
+              const end = Math.min(offset + UPLOAD_CHUNK_BYTES, blob.size);
+              const chunk = blob.slice(offset, end);
+              const isLast = end >= blob.size;
+
+              const chunkRes = await fetch(uploadUrl, {
+                method: 'POST',
+                headers: {
+                  'X-Goog-Upload-Offset': String(offset),
+                  'X-Goog-Upload-Command': isLast ? 'upload, finalize' : 'upload'
+                },
+                body: chunk
+              });
+
+              if (!chunkRes.ok) {
+                throw new Error(`分段上傳失敗（HTTP ${chunkRes.status}）`);
+              }
+
+              offset = end;
+              onProgress(Math.round((offset / blob.size) * 100));
+
+              if (isLast) {
+                finalData = await chunkRes.json().catch(() => null);
+              }
+            }
+
+            if (finalData?.file?.uri) {
+              return finalData.file;
+            }
+          }
+        } catch {
+          // Fall through to Tier 2 (often due to CORS not exposing X-Goog-Upload-URL)
+        }
+
+        // Tier 2: Single-request media upload (no custom response header required)
+        try {
+          onProgress(30);
+          const mediaRes = await fetch(
+            `https://generativelanguage.googleapis.com/upload/v1beta/files?uploadType=media&key=${encodeURIComponent(apiKey)}`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': mimeType },
+              body: blob
+            }
+          );
+          if (mediaRes.ok) {
+            onProgress(100);
+            const data = await mediaRes.json().catch(() => null);
+            if (data?.file?.uri) {
+              return data.file;
+            }
+          }
+        } catch {
+          // Fall through to inline_data fallback
+        }
+
+        return null;
+      }
+
+      async function waitForFileActive(fileObj, apiKey) {
+        let current = fileObj;
+        let attempts = 0;
+        while (current && current.state === 'PROCESSING' && attempts < 60) {
+          await new Promise((r) => setTimeout(r, 2000));
+          attempts += 1;
+          const res = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/${current.name}?key=${encodeURIComponent(apiKey)}`
+          );
+          if (!res.ok) break;
+          current = await res.json();
+        }
+        if (current?.state === 'FAILED') {
+          throw new Error('雲端處理音檔失敗，請確認音檔格式是否損毀。');
+        }
+        return current;
+      }
+
+      async function deleteGeminiFile(fileName, apiKey) {
+        if (!fileName) return;
+        try {
+          await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/${fileName}?key=${encodeURIComponent(apiKey)}`,
+            { method: 'DELETE' }
+          );
+        } catch {
+          // Ignore cleanup error
+        }
+      }
+
+      async function analyzeAudio(blob, mimeType) {
+        showView('loading');
+        $('loadingSpinner').classList.remove('hidden');
+        $('errorBox').classList.add('hidden');
+        $('loadingAudioActions').classList.add('hidden');
+        setProgress(null);
+
+        const sizeMb = (blob.size / 1024 / 1024).toFixed(2);
+        $('loadingTitle').textContent = '正在上傳音檔…';
+        $('loadingSub').textContent = `檔案大小 ${sizeMb} MB，已暫存於本機防止掉檔`;
+
+        let uploadedFile = null;
+        const settings = loadSettings();
+
+        try {
+          if (!settings.apiKey) {
+            throw new Error('尚未設定 Gemini API 金鑰，請先點右上角「設定」。');
+          }
+
+          let modelName = settings.model;
+          if (!modelName) {
+            $('loadingSub').textContent = '正在自動選擇可用模型…';
+            const models = await fetchAvailableModels(settings.apiKey);
+            if (!models.length) {
+              throw new Error('此 API 金鑰找不到可用的 Gemini 模型。');
+            }
+            modelName = models[0].name;
+            settings.model = modelName;
+            saveSettings(settings);
+            populateModelSelect(models, modelName);
+          }
+
+          let audioPart = null;
+
+          // Use File API first (especially beneficial for > 6 MB or long meetings)
+          if (blob.size > 6 * 1024 * 1024) {
+            setProgress(5);
+            uploadedFile = await uploadToGeminiFileApi(blob, mimeType, settings.apiKey, (pct) => {
+              setProgress(pct);
+              $('loadingSub').textContent = `上傳進度 ${pct}%（${sizeMb} MB）`;
+            });
+          }
+
+          if (uploadedFile) {
+            setProgress(null);
+            $('loadingTitle').textContent = '音檔處理中…';
+            $('loadingSub').textContent = '等待雲端音訊索引完成…';
+            uploadedFile = await waitForFileActive(uploadedFile, settings.apiKey);
+            audioPart = {
+              file_data: {
+                mime_type: uploadedFile.mimeType || mimeType,
+                file_uri: uploadedFile.uri
+              }
+            };
+          } else {
+            // Fallback to inline_data
+            setProgress(null);
+            if (blob.size > MAX_INLINE_FALLBACK_BYTES) {
+              throw new Error(`音檔達 ${sizeMb} MB，且瀏覽器無法使用分段上傳。請先下載錄音備份，或將音檔分段後再匯入。`);
+            }
+            $('loadingTitle').textContent = '正在編碼並傳送音檔…';
+            $('loadingSub').textContent = `音檔大小 ${sizeMb} MB，請保持頁面開啟`;
+            const base64Data = await blobToBase64(blob);
+            audioPart = {
+              inline_data: {
+                mime_type: mimeType,
+                data: base64Data
+              }
+            };
+          }
+
+          $('loadingTitle').textContent = '正在轉寫逐字稿與分析重點…';
+          $('loadingSub').textContent = '依會議長度約需數秒至一分鐘，請保持頁面開啟';
+
+          const now = new Date();
+          const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Taipei';
+          const weekdays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+          const pad = (n) => String(n).padStart(2, '0');
+          const dateStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}（${weekdays[now.getDay()]}）${pad(now.getHours())}:${pad(now.getMinutes())}`;
+
+          const glossary = (settings.glossary || '').trim();
+          const promptLines = [
+            '你是一位精準的繁體中文會議秘書。請仔細聆聽這段音檔並完成以下任務，以繁體中文（台灣用語，保留英文專有名詞）輸出 JSON：',
+            `目前時間基準：${dateStr}，時區：${tz}。`
+          ];
+
+          if (glossary) {
+            promptLines.push(`常用詞彙與人名參考（請優先採用這些正確寫法）：${glossary}`);
+          }
+
+          promptLines.push(
+            '1. title：簡潔的會議／錄音主題標題（15 字內）。',
+            '2. summary：2 到 4 句總結整體內容與決議。',
+            '3. outline：結構化大綱，依討論主題分組（heading + points 陣列）。',
+            '4. action_items：提出音檔中所有明確提及的待辦事項或跟進工作：',
+            '   - task：具體待辦事項描述（簡明扼要，適合作為行事曆標題）。',
+            '   - owner：負責人（若未提及請留空字串）。',
+            '   - deadline_text：原文提到的時間或期限描述（若無則留空字串）。',
+            '   - has_deadline：只有明確提到日期或相對期限時才設為 true。',
+            '   - due_date：換算成精確的 YYYY-MM-DD（以目前時間基準推算；無期限則留空）。',
+            '   - due_time：若有具體時刻則填 24 小時制 HH:mm，若只有日期無時刻則留空字串。',
+            '   - duration_minutes：有具體時刻時預估分鐘數（預設 60）；若無時刻填 0。',
+            '5. transcript：盡可能忠實的完整逐字稿，保留所有細節不要濃縮；若能分辨多位說話者請分段並標註「說話者 A：」「說話者 B：」（若可辨識姓名請直接標註姓名）。',
+            '若音檔幾乎沒有人聲或內容模糊無法辨識，請如實說明，不要編造內容。'
+          );
+
+          const modelPath = modelName.startsWith('models/') ? modelName : `models/${modelName}`;
+          const endpoint = `https://generativelanguage.googleapis.com/v1beta/${modelPath}:generateContent?key=${encodeURIComponent(settings.apiKey)}`;
+
+          const payload = {
+            contents: [{
+              role: 'user',
+              parts: [
+                { text: promptLines.join('\n') },
+                audioPart
+              ]
+            }],
+            generationConfig: {
+              temperature: 0.2,
+              responseMimeType: 'application/json',
+              responseSchema: {
+                type: 'OBJECT',
+                properties: {
+                  title: { type: 'STRING' },
+                  summary: { type: 'STRING' },
+                  outline: {
+                    type: 'ARRAY',
+                    items: {
+                      type: 'OBJECT',
+                      properties: {
+                        heading: { type: 'STRING' },
+                        points: { type: 'ARRAY', items: { type: 'STRING' } }
+                      },
+                      required: ['heading', 'points']
+                    }
+                  },
+                  action_items: {
+                    type: 'ARRAY',
+                    items: {
+                      type: 'OBJECT',
+                      properties: {
+                        task: { type: 'STRING' },
+                        owner: { type: 'STRING' },
+                        deadline_text: { type: 'STRING' },
+                        has_deadline: { type: 'BOOLEAN' },
+                        due_date: { type: 'STRING' },
+                        due_time: { type: 'STRING' },
+                        duration_minutes: { type: 'INTEGER' }
+                      },
+                      required: ['task', 'has_deadline']
+                    }
+                  },
+                  transcript: { type: 'STRING' }
+                },
+                required: ['title', 'summary', 'outline', 'action_items', 'transcript']
+              }
+            }
+          };
+
+          const res = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            throw new Error(data.error?.message || `API 請求失敗（HTTP ${res.status}）`);
+          }
+
+          const candidate = data.candidates?.[0];
+          if (!candidate) {
+            throw new Error('模型未回傳結果（可能被安全機制攔截或音檔格式不支援）。');
+          }
+
+          const parts = candidate.content?.parts || [];
+          let rawText = parts
+            .filter((p) => !p.thought && typeof p.text === 'string')
+            .map((p) => p.text)
+            .join('')
+            .trim();
+
+          rawText = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+          const parsed = JSON.parse(rawText);
+
+          if (candidate.finishReason === 'MAX_TOKENS') {
+            parsed._truncated = true;
+          }
+
+          const createdAt = new Date().toISOString();
+          const historyId = String(Date.now());
+          parsed._createdAt = createdAt;
+          state.currentResult = parsed;
+          state.currentHistoryId = historyId;
+          state.resultHasLiveAudio = true;
+
+          const history = loadHistory();
+          history.unshift({
+            id: historyId,
+            createdAt,
+            data: parsed
+          });
+          saveHistory(history);
+
+          // Analysis succeeded: remove pending recovery blob to free phone storage
+          await clearPendingAudio();
+
+          renderResult(parsed, true);
+          showView('result');
+        } catch (err) {
+          setProgress(null);
+          $('loadingSpinner').classList.add('hidden');
+          $('loadingTitle').textContent = '分析未完成';
+          $('loadingSub').textContent = '別擔心，錄音已安全暫存於手機中，可重試或先下載備份。';
+          $('errorBox').textContent = err?.message || String(err);
+          $('errorBox').classList.remove('hidden');
+          $('loadingAudioActions').style.display = 'flex';
+          $('loadingAudioActions').classList.remove('hidden');
+          checkPendingRecovery();
+        } finally {
+          if (uploadedFile?.name && settings.apiKey) {
+            deleteGeminiFile(uploadedFile.name, settings.apiKey);
+          }
+        }
+      }
+
+      /* ---------- Calendar Helpers (Google Calendar + iPhone .ics) ---------- */
+      function isValidDate(str) {
+        return /^\d{4}-\d{2}-\d{2}$/.test(str || '');
+      }
+
+      function isValidTime(str) {
+        return /^\d{2}:\d{2}$/.test(str || '');
+      }
+
+      function toUtcCompact(d) {
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}Z`;
+      }
+
+      function nextDateCompact(ymd) {
+        const [y, m, d] = ymd.split('-').map(Number);
+        const dt = new Date(y, m - 1, d + 1);
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${dt.getFullYear()}${pad(dt.getMonth() + 1)}${pad(dt.getDate())}`;
+      }
+
+      function buildEventWindow(item) {
+        if (!item.has_deadline || !isValidDate(item.due_date)) return null;
+        if (isValidTime(item.due_time)) {
+          const [y, m, d] = item.due_date.split('-').map(Number);
+          const [hh, mm] = item.due_time.split(':').map(Number);
+          const start = new Date(y, m - 1, d, hh, mm, 0);
+          const dur = (Number(item.duration_minutes) > 0 ? Number(item.duration_minutes) : 60) * 60000;
+          const end = new Date(start.getTime() + dur);
+          return { allDay: false, startStr: toUtcCompact(start), endStr: toUtcCompact(end) };
+        }
+        const compactStart = item.due_date.replace(/-/g, '');
+        return { allDay: true, startStr: compactStart, endStr: nextDateCompact(item.due_date) };
+      }
+
+      function buildGoogleCalUrl(item, meetingTitle) {
+        const win = buildEventWindow(item);
+        if (!win) return '';
+        const details = [
+          item.owner ? `負責人：${item.owner}` : '',
+          item.deadline_text ? `原始期限：${item.deadline_text}` : '',
+          meetingTitle ? `來源會議：${meetingTitle}` : ''
+        ].filter(Boolean).join('\n');
+
+        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Taipei';
+        const params = new URLSearchParams({
+          action: 'TEMPLATE',
+          text: item.task || '會議待辦',
+          dates: `${win.startStr}/${win.endStr}`,
+          details,
+          ctz: tz
+        });
+        return `https://calendar.google.com/calendar/render?${params.toString()}`;
+      }
+
+      function icsEscape(str) {
+        return String(str ?? '')
+          .replace(/\\/g, '\\\\')
+          .replace(/;/g, '\\;')
+          .replace(/,/g, '\\,')
+          .replace(/\r?\n/g, '\\n');
+      }
+
+      function downloadIcs(items, meetingTitle, filename) {
+        const stamp = toUtcCompact(new Date());
+        const lines = [
+          'BEGIN:VCALENDAR',
+          'VERSION:2.0',
+          'PRODID:-//MeetingMemo//ZH//TW',
+          'CALSCALE:GREGORIAN',
+          'METHOD:PUBLISH'
+        ];
+
+        items.forEach((item, idx) => {
+          const win = buildEventWindow(item);
+          if (!win) return;
+          const desc = [
+            item.owner ? `負責人：${item.owner}` : '',
+            item.deadline_text ? `原始期限：${item.deadline_text}` : '',
+            meetingTitle ? `來源會議：${meetingTitle}` : ''
+          ].filter(Boolean).join('\n');
+
+          lines.push('BEGIN:VEVENT');
+          lines.push(`UID:${Date.now()}-${idx}@meeting-memo`);
+          lines.push(`DTSTAMP:${stamp}`);
+          if (win.allDay) {
+            lines.push(`DTSTART;VALUE=DATE:${win.startStr}`);
+            lines.push(`DTEND;VALUE=DATE:${win.endStr}`);
+          } else {
+            lines.push(`DTSTART:${win.startStr}`);
+            lines.push(`DTEND:${win.endStr}`);
+          }
+          lines.push(`SUMMARY:${icsEscape(item.task || '會議待辦')}`);
+          if (desc) lines.push(`DESCRIPTION:${icsEscape(desc)}`);
+          lines.push('BEGIN:VALARM');
+          lines.push('ACTION:DISPLAY');
+          lines.push(`DESCRIPTION:${icsEscape(item.task || '待辦提醒')}`);
+          lines.push(win.allDay ? 'TRIGGER:-PT15H' : 'TRIGGER:-PT30M');
+          lines.push('END:VALARM');
+          lines.push('END:VEVENT');
+        });
+
+        lines.push('END:VCALENDAR');
+        const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+      }
+
+      /* ---------- Render Result ---------- */
+      function renderResult(data, hasLiveAudio) {
+        state.resultHasLiveAudio = Boolean(hasLiveAudio);
+        $('resultAudioBar').classList.toggle('hidden', !hasLiveAudio || !state.currentAudioUrl);
+
+        $('resTitle').textContent = data.title || '會議紀錄';
+        const dt = data._createdAt ? new Date(data._createdAt) : new Date();
+        let meta = dt.toLocaleString('zh-TW', {
+          year: 'numeric', month: '2-digit', day: '2-digit',
+          hour: '2-digit', minute: '2-digit'
+        });
+        if (data._truncated) meta += ' ・ 內容過長已截斷';
+        $('resMeta').textContent = meta;
+        $('resSummary').textContent = data.summary || '';
+
+        // Outline
+        const outlineEl = $('resOutline');
+        outlineEl.innerHTML = '';
+        const groups = Array.isArray(data.outline) ? data.outline : [];
+        if (!groups.length) {
+          outlineEl.innerHTML = '<p class="empty-note">未產生大綱項目。</p>';
+        } else {
+          groups.forEach((g) => {
+            const div = document.createElement('div');
+            div.className = 'outline-group';
+            const pts = (Array.isArray(g.points) ? g.points : [])
+              .map((p) => `<li>${escapeHtml(p)}</li>`)
+              .join('');
+            div.innerHTML = `<div class="outline-heading">${escapeHtml(g.heading || '')}</div><ul class="outline-list">${pts}</ul>`;
+            outlineEl.appendChild(div);
+          });
+        }
+
+        // Action Items
+        const todosEl = $('resTodos');
+        todosEl.innerHTML = '';
+        const items = Array.isArray(data.action_items) ? data.action_items : [];
+        const datedItems = items.filter((it) => Boolean(buildEventWindow(it)));
+        $('resTodoTitle').textContent = `待辦事項（${items.length}）`;
+        $('exportAllIcsBtn').classList.toggle('hidden', datedItems.length === 0);
+
+        if (!items.length) {
+          todosEl.innerHTML = '<p class="empty-note">會議中未提及明確的待辦事項。</p>';
+        } else {
+          items.forEach((it, idx) => {
+            const row = document.createElement('div');
+            row.className = 'todo-item';
+
+            const badges = [];
+            if (it.owner) badges.push(`<span class="badge">負責人：${escapeHtml(it.owner)}</span>`);
+            if (it.has_deadline && isValidDate(it.due_date)) {
+              const dtLabel = isValidTime(it.due_time) ? `${it.due_date} ${it.due_time}` : `${it.due_date}（全天）`;
+              badges.push(`<span class="badge deadline">期限：${escapeHtml(dtLabel)}</span>`);
+            } else if (it.deadline_text) {
+              badges.push(`<span class="badge">${escapeHtml(it.deadline_text)}</span>`);
+            }
+
+            const gUrl = buildGoogleCalUrl(it, data.title);
+            const actionsParts = [];
+            if (gUrl) {
+              actionsParts.push(`<a class="pill-btn primary" href="${escapeHtml(gUrl)}" target="_blank" rel="noopener">Google 日曆</a>`);
+              actionsParts.push(`<button class="pill-btn success" data-action="ics" type="button">iPhone 行事曆</button>`);
+              actionsParts.push(`<button class="pill-btn" data-action="edit" type="button">編輯</button>`);
+            } else {
+              actionsParts.push(`<button class="pill-btn" data-action="edit" type="button">補上期限／編輯</button>`);
+            }
+
+            row.innerHTML = `
+              <div class="todo-task">${escapeHtml(it.task || '')}</div>
+              ${badges.length ? `<div class="todo-badges">${badges.join('')}</div>` : ''}
+              <div class="todo-actions">${actionsParts.join('')}</div>
+            `;
+
+            const icsBtn = row.querySelector('[data-action="ics"]');
+            if (icsBtn) {
+              icsBtn.addEventListener('click', () => {
+                downloadIcs([it], data.title, `${it.due_date || 'todo'}_待辦.ics`);
+                showToast('已開啟行事曆檔案');
+              });
+            }
+
+            const editBtn = row.querySelector('[data-action="edit"]');
+            if (editBtn) {
+              editBtn.addEventListener('click', () => openEditTodo(idx));
+            }
+
+            todosEl.appendChild(row);
+          });
+        }
+
+        $('resTranscript').textContent = data.transcript || '（無逐字稿內容）';
+        switchTab('summary');
+      }
+
+      function switchTab(tab) {
+        document.querySelectorAll('.tab-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.tab === tab);
+        });
+        $('tabSummary').classList.toggle('hidden', tab !== 'summary');
+        $('tabTranscript').classList.toggle('hidden', tab !== 'transcript');
+      }
+
+      /* ---------- Export & Copy Formatters ---------- */
+      function formatSummaryText(data) {
+        const lines = [];
+        lines.push(`【${data.title || '會議紀錄'}】`);
+        if (data._createdAt) {
+          const dt = new Date(data._createdAt).toLocaleString('zh-TW', {
+            year: 'numeric', month: '2-digit', day: '2-digit',
+            hour: '2-digit', minute: '2-digit'
+          });
+          lines.push(`時間：${dt}`);
+        }
+        if (data.summary) {
+          lines.push('', '■ 重點摘要', data.summary);
+        }
+        if (Array.isArray(data.outline) && data.outline.length) {
+          lines.push('', '■ 會議大綱');
+          data.outline.forEach((g) => {
+            lines.push(`▸ ${g.heading || ''}`);
+            (g.points || []).forEach((p) => lines.push(`  • ${p}`));
+          });
+        }
+        if (Array.isArray(data.action_items) && data.action_items.length) {
+          lines.push('', '■ 待辦事項');
+          data.action_items.forEach((it) => {
+            const parts = [it.task || ''];
+            if (it.owner) parts.push(`（負責人：${it.owner}）`);
+            if (it.has_deadline && isValidDate(it.due_date)) {
+              const dtLabel = isValidTime(it.due_time) ? `${it.due_date} ${it.due_time}` : it.due_date;
+              parts.push(` [期限：${dtLabel}]`);
+            }
+            lines.push(`☐ ${parts.join('')}`);
+          });
+        }
+        return lines.join('\n');
+      }
+
+      function formatFullText(data) {
+        const base = formatSummaryText(data);
+        if (!data.transcript) return base;
+        return `${base}\n\n====================\n■ 完整逐字稿\n====================\n${data.transcript}`;
+      }
+
+      async function copyText(text, successMsg) {
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast(successMsg);
+        } catch {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+          showToast(successMsg);
+        }
+      }
+
+      function exportTxt(data) {
+        const content = '\uFEFF' + formatFullText(data);
+        const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const safeTitle = (data.title || '會議紀錄').replace(/[\\/:*?"<>|]/g, '_').slice(0, 20);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${safeTitle}_${timestampSlug()}.txt`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        showToast('已匯出文字檔 (.txt)');
+      }
+
+      /* ---------- Edit Action Item Modal ---------- */
+      function openEditTodo(idx) {
+        const item = state.currentResult?.action_items?.[idx];
+        if (!item) return;
+        state.editingTodoIndex = idx;
+        $('editTaskInput').value = item.task || '';
+        $('editOwnerInput').value = item.owner || '';
+        $('editDateInput').value = isValidDate(item.due_date) ? item.due_date : '';
+        $('editTimeInput').value = isValidTime(item.due_time) ? item.due_time : '';
+        $('editDurationInput').value = Number(item.duration_minutes) > 0 ? item.duration_minutes : 60;
+        $('editTodoModal').classList.add('open');
+      }
+
+      function closeEditTodo() {
+        state.editingTodoIndex = -1;
+        $('editTodoModal').classList.remove('open');
+      }
+
+      function persistCurrentResultToHistory() {
+        if (!state.currentHistoryId || !state.currentResult) return;
+        const list = loadHistory();
+        const idx = list.findIndex((h) => h.id === state.currentHistoryId);
+        if (idx >= 0) {
+          list[idx].data = state.currentResult;
+          saveHistory(list);
+        }
+      }
+
+      /* ---------- Settings & History Modals ---------- */
+      function openSettings() {
+        const s = loadSettings();
+        $('apiKeyInput').value = s.apiKey || '';
+        $('glossaryInput').value = s.glossary || '';
+        $('bitrateSelect').value = s.bitrate || '32000';
+        const sel = $('modelSelect');
+        if (s.model) {
+          if (![...sel.options].some((o) => o.value === s.model)) {
+            sel.innerHTML = `<option value="${escapeHtml(s.model)}">${escapeHtml(s.model.replace(/^models\//, ''))}</option>`;
+          }
+          sel.value = s.model;
+        }
+        $('settingsModal').classList.add('open');
+      }
+
+      function closeSettings() {
+        $('settingsModal').classList.remove('open');
+      }
+
+      function openHistory() {
+        const list = loadHistory();
+        const container = $('historyList');
+        container.innerHTML = '';
+        if (!list.length) {
+          container.innerHTML = '<p class="empty-note" style="padding:12px 0;">目前尚無紀錄。</p>';
+        } else {
+          list.forEach((entry) => {
+            const d = new Date(entry.createdAt);
+            const dateStr = d.toLocaleString('zh-TW', {
+              month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
+            });
+            const todoCount = Array.isArray(entry.data?.action_items) ? entry.data.action_items.length : 0;
+
+            const div = document.createElement('div');
+            div.className = 'history-item';
+            div.innerHTML = `
+              <div class="history-info">
+                <div class="history-title">${escapeHtml(entry.data?.title || '會議紀錄')}</div>
+                <div class="history-meta">${escapeHtml(dateStr)} ・ 待辦 ${todoCount} 項</div>
+              </div>
+              <button class="icon-btn" type="button" aria-label="刪除紀錄">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                  <polyline points="3 6 5 6 21 6"></polyline>
+                  <path d="M19 6l-1 14H6L5 6m5 0V4h4v2"></path>
+                </svg>
+              </button>
+            `;
+            div.querySelector('.history-info').addEventListener('click', () => {
+              state.currentResult = entry.data;
+              state.currentHistoryId = entry.id;
+              renderResult(entry.data, false);
+              $('historyModal').classList.remove('open');
+              showView('result');
+            });
+            div.querySelector('button').addEventListener('click', () => {
+              const next = loadHistory().filter((h) => h.id !== entry.id);
+              saveHistory(next);
+              openHistory();
+            });
+            container.appendChild(div);
+          });
+        }
+        $('historyModal').classList.add('open');
+      }
+
+      /* ---------- Event Bindings ---------- */
+      $('recordBtn').addEventListener('click', () => {
+        if (state.isRecording) {
+          $('stopConfirmDuration').textContent = formatDuration(Date.now() - state.startedAt);
+          $('stopConfirmModal').classList.add('open');
+        } else {
+          startRecording();
+        }
+      });
+
+      $('confirmStopBtn').addEventListener('click', () => executeStop(false));
+      $('continueRecordBtn').addEventListener('click', () => $('stopConfirmModal').classList.remove('open'));
+      $('discardRecordBtn').addEventListener('click', () => executeStop(true));
+
+      $('recoverAnalyzeBtn').addEventListener('click', () => {
+        if (!state.pendingRecord?.blob) return;
+        const { blob, mimeType, fileExt } = state.pendingRecord;
+        const mime = mimeType || normalizeMime(blob);
+        setAudioUrl(blob, mime, fileExt || extFromMime(mime));
+        analyzeAudio(blob, mime);
+      });
+
+      $('recoverDiscardBtn').addEventListener('click', async () => {
+        if (!confirm('確定要刪除這筆未完成分析的錄音暫存嗎？')) return;
+        await clearPendingAudio();
+        showToast('已清除暫存錄音');
+      });
+
+      $('setupBanner').addEventListener('click', openSettings);
+      $('settingsBtn').addEventListener('click', openSettings);
+      $('closeSettingsBtn').addEventListener('click', closeSettings);
+      $('historyBtn').addEventListener('click', openHistory);
+      $('closeHistoryBtn').addEventListener('click', () => $('historyModal').classList.remove('open'));
+      $('closeEditTodoBtn').addEventListener('click', closeEditTodo);
+
+      $('settingsModal').addEventListener('click', (e) => {
+        if (e.target === $('settingsModal')) closeSettings();
+      });
+      $('historyModal').addEventListener('click', (e) => {
+        if (e.target === $('historyModal')) $('historyModal').classList.remove('open');
+      });
+      $('editTodoModal').addEventListener('click', (e) => {
+        if (e.target === $('editTodoModal')) closeEditTodo();
+      });
+
+      $('clearDateBtn').addEventListener('click', () => {
+        $('editDateInput').value = '';
+        $('editTimeInput').value = '';
+      });
+
+      $('saveEditTodoBtn').addEventListener('click', () => {
+        const idx = state.editingTodoIndex;
+        const item = state.currentResult?.action_items?.[idx];
+        if (!item) return;
+
+        const task = $('editTaskInput').value.trim();
+        if (!task) {
+          showToast('待辦內容不能為空');
+          return;
+        }
+        const dateVal = $('editDateInput').value.trim();
+        const timeVal = $('editTimeInput').value.trim();
+        const durVal = parseInt($('editDurationInput').value, 10);
+
+        item.task = task;
+        item.owner = $('editOwnerInput').value.trim();
+        if (isValidDate(dateVal)) {
+          item.has_deadline = true;
+          item.due_date = dateVal;
+          item.due_time = isValidTime(timeVal) ? timeVal : '';
+          item.duration_minutes = item.due_time ? (durVal > 0 ? durVal : 60) : 0;
+        } else {
+          item.has_deadline = false;
+          item.due_date = '';
+          item.due_time = '';
+          item.duration_minutes = 0;
+        }
+
+        persistCurrentResultToHistory();
+        renderResult(state.currentResult, state.resultHasLiveAudio);
+        closeEditTodo();
+        showToast('已更新待辦事項');
+      });
+
+      $('toggleKeyBtn').addEventListener('click', () => {
+        const inp = $('apiKeyInput');
+        const show = inp.type === 'password';
+        inp.type = show ? 'text' : 'password';
+        $('toggleKeyBtn').textContent = show ? '隱藏' : '顯示';
+      });
+
+      $('fetchModelsBtn').addEventListener('click', async () => {
+        const key = $('apiKeyInput').value.trim();
+        if (!key) {
+          showToast('請先填入 API 金鑰');
+          return;
+        }
+        $('fetchModelsBtn').disabled = true;
+        $('modelHint').textContent = '讀取模型清單中…';
+        try {
+          const models = await fetchAvailableModels(key);
+          populateModelSelect(models, loadSettings().model);
+          $('modelHint').textContent = `已載入 ${models.length} 個可用模型。`;
+        } catch (err) {
+          $('modelHint').textContent = err?.message || '讀取失敗';
+        } finally {
+          $('fetchModelsBtn').disabled = false;
+        }
+      });
+
+      $('saveSettingsBtn').addEventListener('click', async () => {
+        const key = $('apiKeyInput').value.trim();
+        let model = $('modelSelect').value;
+        const glossary = $('glossaryInput').value.trim();
+        const bitrate = $('bitrateSelect').value;
+
+        saveSettings({ apiKey: key, model, glossary, bitrate });
+        updateSetupBanner();
+
+        if (key && !model) {
+          try {
+            const models = await fetchAvailableModels(key);
+            if (models.length) {
+              model = models[0].name;
+              populateModelSelect(models, model);
+              saveSettings({ apiKey: key, model, glossary, bitrate });
+            }
+          } catch {
+            // Error surfaces on analyze if key invalid
+          }
+        }
+        closeSettings();
+        showToast('設定已儲存');
+      });
+
+      $('clearDataBtn').addEventListener('click', async () => {
+        if (!confirm('確定要清除此裝置上的 API 金鑰、錄音暫存與所有會議紀錄嗎？')) return;
+        localStorage.removeItem(STORAGE_KEY_SETTINGS);
+        localStorage.removeItem(STORAGE_KEY_HISTORY);
+        await clearPendingAudio();
+        $('apiKeyInput').value = '';
+        $('glossaryInput').value = '';
+        $('modelSelect').innerHTML = '<option value="">（點右側「讀取」載入可用模型）</option>';
+        updateSetupBanner();
+        closeSettings();
+        showToast('已清除所有本機資料');
+      });
+
+      $('importBtn').addEventListener('click', () => {
+        const s = loadSettings();
+        if (!s.apiKey) {
+          openSettings();
+          showToast('請先填入 Gemini API 金鑰');
+          return;
+        }
+        $('fileInput').click();
+      });
+
+      $('fileInput').addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        e.target.value = '';
+        if (!file) return;
+        const mime = normalizeMime(file, file.name);
+        const ext = extFromMime(mime);
+        await savePendingAudio(file, mime, ext);
+        setAudioUrl(file, mime, ext);
+        analyzeAudio(file, mime);
+      });
+
+      $('retryBtn').addEventListener('click', () => {
+        if (state.currentBlob) {
+          analyzeAudio(state.currentBlob, state.currentMime);
+        }
+      });
+
+      $('backFromErrorBtn').addEventListener('click', () => {
+        $('timer').textContent = '00:00';
+        checkPendingRecovery();
+        showView('record');
+      });
+
+      $('newRecordBtn').addEventListener('click', () => {
+        $('timer').textContent = '00:00';
+        checkPendingRecovery();
+        showView('record');
+      });
+
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      $('copySummaryBtn').addEventListener('click', () => {
+        if (state.currentResult) copyText(formatSummaryText(state.currentResult), '已複製摘要與待辦');
+      });
+
+      $('copyAllBtn').addEventListener('click', () => {
+        if (state.currentResult) copyText(formatFullText(state.currentResult), '已複製完整會議紀錄');
+      });
+
+      $('copyTranscriptBtn').addEventListener('click', () => {
+        if (state.currentResult) copyText(state.currentResult.transcript || '', '已複製逐字稿');
+      });
+
+      $('exportTxtBtn').addEventListener('click', () => {
+        if (state.currentResult) exportTxt(state.currentResult);
+      });
+
+      $('exportAllIcsBtn').addEventListener('click', () => {
+        const data = state.currentResult;
+        if (!data) return;
+        const dated = (data.action_items || []).filter((it) => Boolean(buildEventWindow(it)));
+        if (!dated.length) return;
+        downloadIcs(dated, data.title, `會議待辦_${timestampSlug()}.ics`);
+        showToast(`已匯出 ${dated.length} 項有期限待辦`);
+      });
+
+      updateSetupBanner();
+      checkPendingRecovery();
+    })();
+  </script>
+</body>
+</html>
